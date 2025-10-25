@@ -1,0 +1,77 @@
+import axios from 'axios';
+import store from '../store';
+
+// Helper functions for localStorage
+const getToken = () => localStorage.getItem('todo_auth_token');
+const clearToken = () => localStorage.removeItem('todo_auth_token');
+
+// Service URLs based on backend configuration
+const AUTH_SERVICE_URL = import.meta.env.VITE_AUTH_SERVICE_URL || 'http://localhost:8082';
+const TODO_SERVICE_URL = import.meta.env.VITE_TODO_SERVICE_URL || 'http://localhost:8081';
+
+// Auth Service Client (Port 8082)
+export const authClient = axios.create({
+  baseURL: AUTH_SERVICE_URL,
+  timeout: 10000,
+  headers: { 'Content-Type': 'application/json' },
+  withCredentials: true,
+});
+
+// Todo Service Client (Port 8081)
+export const todoClient = axios.create({
+  baseURL: TODO_SERVICE_URL,
+  timeout: 10000,
+  headers: { 'Content-Type': 'application/json' },
+  withCredentials: true,
+});
+
+// 🔹 Request Interceptor
+const addRequestInterceptor = (client) => {
+  client.interceptors.request.use(
+    (config) => {
+      console.log(`🚀 Request: ${config.method?.toUpperCase()} ${config.url}`);
+
+      const token = getToken();
+      if (token) config.headers.Authorization = `Bearer ${token}`;
+
+      return config;
+    },
+    (error) => Promise.reject(error)
+  );
+};
+
+// 🔹 Response Interceptor
+const addResponseInterceptor = (client) => {
+  client.interceptors.response.use(
+    (response) => {
+      console.log(`✅ Response: ${response.status} ${response.config.url}`);
+      return response;
+    },
+    (error) => {
+      const status = error.response?.status;
+
+      if (status === 401) {
+        store.dispatch({ type: 'auth/logout' });
+        clearToken();
+        window.location.href = '/login';
+      } else if (status === 403) {
+        console.warn('Access denied');
+      } else if (status >= 500) {
+        console.error('Server error');
+      } else if (!error.response) {
+        console.error('Network error');
+      }
+
+      return Promise.reject(error);
+    }
+  );
+};
+
+// Apply interceptors to both service clients
+[authClient, todoClient].forEach((client) => {
+  addRequestInterceptor(client);
+  addResponseInterceptor(client);
+});
+
+// Default export for backward compatibility (using authClient as default)
+export default authClient;
