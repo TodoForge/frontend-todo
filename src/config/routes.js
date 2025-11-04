@@ -3,6 +3,10 @@ export const ROUTES = {
   // Public routes
   LOGIN: '/login',
   REGISTER: '/register',
+  REGISTRATION_SUCCESS: '/registration-success',
+  EMAIL_VERIFICATION: '/verify-email',
+  FORGOT_PASSWORD: '/forgot-password',
+  RESET_PASSWORD: '/reset-password',
   
   // Protected routes
   DASHBOARD: '/dashboard',
@@ -24,7 +28,14 @@ export const ROUTES = {
 
 // Route groups
 export const ROUTE_GROUPS = {
-  PUBLIC: [ROUTES.LOGIN, ROUTES.REGISTER],
+  PUBLIC: [
+    ROUTES.LOGIN, 
+    ROUTES.REGISTER, 
+    ROUTES.REGISTRATION_SUCCESS, 
+    ROUTES.EMAIL_VERIFICATION,
+    ROUTES.FORGOT_PASSWORD,
+    ROUTES.RESET_PASSWORD
+  ],
   PROTECTED: [
     ROUTES.DASHBOARD,
     ROUTES.TODOS,

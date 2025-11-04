@@ -1,9 +1,21 @@
 import axios from 'axios';
 import store from '../store';
 
-// Helper functions for localStorage
-const getToken = () => localStorage.getItem('todo_auth_token');
-const clearToken = () => localStorage.removeItem('todo_auth_token');
+// Helper functions for cookies
+const getCookie = (name) => {
+  const value = `; ${document.cookie}`;
+  const parts = value.split(`; ${name}=`);
+  if (parts.length === 2) return parts.pop().split(';').shift();
+  return null;
+};
+
+const getAccessToken = () => getCookie('access_token');
+const getRefreshToken = () => getCookie('refresh_token');
+const clearTokens = () => {
+  // Clear cookies by setting them to expire
+  document.cookie = 'access_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+  document.cookie = 'refresh_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+};
 
 // Service URLs based on backend configuration
 const AUTH_SERVICE_URL = import.meta.env.VITE_AUTH_SERVICE_URL || 'http://localhost:8082';
@@ -31,8 +43,10 @@ const addRequestInterceptor = (client) => {
     (config) => {
       console.log(`🚀 Request: ${config.method?.toUpperCase()} ${config.url}`);
 
-      const token = getToken();
-      if (token) config.headers.Authorization = `Bearer ${token}`;
+      const accessToken = getAccessToken();
+      const refreshToken = getRefreshToken();
+      if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
+      if (refreshToken) config.headers['X-Refresh-Token'] = refreshToken;
 
       return config;
     },
@@ -52,7 +66,7 @@ const addResponseInterceptor = (client) => {
 
       if (status === 401) {
         store.dispatch({ type: 'auth/logout' });
-        clearToken();
+        clearTokens();
         window.location.href = '/login';
       } else if (status === 403) {
         console.warn('Access denied');

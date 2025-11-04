@@ -22,14 +22,11 @@ export const loginUserThunk = createAsyncThunk(
       dispatch(loginStart());
       const response = await loginUser(credentials);
       
-      // Store token in localStorage
-      if (response.token) {
-        localStorage.setItem('todo_auth_token', response.token);
-      }
+            // Token is now stored in cookies by the backend
+            // No need to store in localStorage
       
       dispatch(loginSuccess({
-        user: response,
-        token: response.token
+        user: response
       }));
       
       return response;
